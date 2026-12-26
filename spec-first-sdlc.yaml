@@ -1,0 +1,234 @@
+# spec-first-sdlc.yaml, the project's configuration for the spec-first-sdlc plugin.
+# The first stage 01 command run in a new AI context repo writes it at the root from this
+# template, through /spec-first-sdlc:configure, with every default and project.id derived from
+# the origin's name, and commits it; /spec-first-sdlc:requirements, /spec-first-sdlc:foundation
+# and /spec-first-sdlc:scaffold later write the values they ask. Every stage reads it. Paths are relative to this file: the
+# AI context repo's root, which is the session's working directory. A key left empty has no
+# default and is set by the project. A key left commented out falls back to what the plugin
+# ships. A value changes by an ordinary edit to this file, committed like any other.
+# A key of the product stands once, at the top level. A key of one repo stands in a profile under
+# repoProfiles: or in the repo's own entry under repos:, and the entry wins.
+# /spec-first-sdlc:configure --show <repo_id> prints what one repo resolves to, and from where.
+# The file is a subset of YAML, which the plugin reads without installing anything: maps
+# indented by two spaces; plain or quoted strings, integers, true and false, or an empty value;
+# flow lists such as [java, typescript]; and comments after a #. No block lists, anchors,
+# multi-line strings or tags: the plugin names a value outside the subset and stops.
+
+project:
+  id: payload-cdn    # the project's slug, lower-case letters, digits and hyphens: the project label on every metric; derived from the AI context repo's origin name when the file is written, also into .claude/settings.json, and changed by an edit
+
+branches:            # the same in every repo, so a spec's branches share one name
+  feature: feature/S<NNNN>-<slug>        # a plan's feature branch, cut in a repo when the plan's first task there starts, from that repo's default branch, or for a reworks: spec from the kept branch of the spec it replaces; S<NNNN> and <slug> are the spec's
+  task: task/S<NNNN>-T<NN>-<slug>        # a task branch, cut in the task's repo from the feature branch and squashed back onto it when the run ends; S<NNNN> is the spec's, T<NN> and <slug> the task's
+
+repoProfiles:
+  # One block per kind of repo, holding what every repo of that kind shares. The first repo of a
+  # kind fills its profile, and a later one adds only its differences, in its own entry. Any key
+  # below may stand in a profile or in an entry; one set in neither takes the default its comment
+  # names, and is unset where the comment names none. The block is an example, left commented out.
+  # build.setupCommand, build.smokeCommand, lint.command, test.command and test.functionalCommand
+  # are each one bash command that runs on macOS, Linux and Windows, or a map of default: and
+  # windows: where one command cannot serve all three.
+  # java-service:                # the profile's name, which an entry under repos: gives in profile:
+  #   defaultBranch: main        # default main. The merge target: the branch a pull request merges into, and the one the skeleton of a repo with no source is committed to; written by /spec-first-sdlc:requirements, run bare, for a repo of an existing codebase, and by /spec-first-sdlc:scaffold for any other
+  #   mergeMethod: merge         # default merge. How a plan's pull request in the repo merges: merge, squash or rebase; merge and rebase keep the one commit per task with its Criterion: trailers, squash makes them one commit
+  #   worktreeRoot: .worktrees   # default .worktrees. Where a task run checks its task branch out, relative to the repo's root and ignored by its .gitignore, in a directory named for the task branch with each / as -; a worktree lasts as long as its run; on a product of one repo it also holds the temporary worktree of stage 05's default-branch run for found criteria
+  #   stack:                     # both written by /spec-first-sdlc:foundation, as flow lists; with neither set, no stack-specific document is read for the repo
+  #     languages: [java]        # java, python, typescript, flutter; another value selects no plugin document and needs a guidelines.code.<language> file
+  #     platforms: [backend]     # backend, web, mobile
+  #   build:                     # written by /spec-first-sdlc:scaffold, with lint and test, from what the Scaffolder ran green in the repo, or as the client's own command where an anchor serves
+  #     setupCommand:            # what makes a fresh checkout of the repo ready to build, such as uv sync --frozen or npm ci; run by stage 04's task setup in each new worktree, after it copies the gitignored files the repo's .worktreeinclude lists
+  #     smokeCommand:            # on a code repo, the smoke script: starts that repo's application alone under docker compose, whatever it depends on being the script's own concern, probes it, tears it down; run by the build hook with COMPOSE_PROJECT_NAME set to the spec's and the task's numbers in lower case, s0012-t03, and TASK_PORT_BASE to the first port of the task's slot, from which the script derives every host port it publishes
+  #   lint:
+  #     command:                 # how to run the linters; run by the build hook, and a required CI check on a tests repo's pull request
+  #   test:
+  #     command:                 # on a code repo, how to run the unit suite; run by the build hook and after stage 05's rebase; a tests repo leaves it unset
+  #     coverageMin: 80          # default 80. Unit line coverage, in percent, below which the build hook blocks; set by an edit
+  #     coverageReport:
+  #       path:                  # where test.command leaves its coverage summary, relative to the directory test.command runs in
+  #       format:                # lcov, cobertura or istanbul-json, the last a json-summary or a coverage-final file
+  #     unitPaths:               # where the unit tests live: a flow list of globs relative to the repo's root, quoted, such as ["src/test/**"]; read by the proof that every deleted test file and every skip marker carries a Test-change: trailer
+  #     functionalCommand:       # on each repo that holds functional tests, runs them, given criterion ids spelled AC_U<NNNN>_<n> or none for the whole tree, and writes JUnit XML, one <testcase> per test, under test.resultsPath; with testEnv: set it starts nothing and reads every line up printed from its environment, and without it starts and stops the local stack the tests need
+  #     functionalPath:          # where the functional tests live, relative to the repo's root
+  #     resultsPath:             # where runner output lands, relative to the repo's root; never committed, so the project ignores it in git
+  #   ci:                        # asked and written by /spec-first-sdlc:scaffold
+  #     provider:                # the Git platform's CLI, gh or glab, that stage 06 uses in the repo and that stage 01 and the spec leg close a pull request with when they drop a step or withdraw work, and the CI workflow the skeleton carries
+  #     securityScan: false      # default false. Whether the repo's CI runs security scans as pull request checks; a failing scan blocks the merge
+  #     securityCheck:           # the name of the required check that is the security scan, as the Git platform reports it; set when securityScan is true
+
+repos:
+  # The product's repos, one entry each, by an id of lower-case letters, digits and hyphens. A
+  # product of one repo has one entry. Entries are written by the bare /spec-first-sdlc:requirements
+  # run for an existing codebase, by /spec-first-sdlc:foundation for a new product, and by
+  # /spec-first-sdlc:foundation <intent_num> for a repo a later intent adds. The entry is an
+  # example, left commented out.
+  # booking-service:
+  #   url:                       # what the repo is cloned from where a run needs it and finds no clone at its root; a relative path is read from this directory
+  #   role: code                 # default code; tests for a repo that holds functional tests and no product code
+  #   profile: java-service      # the block of repoProfiles: the repo takes its keys from
+  #   root: ../booking-service   # default ../<id>. Where the clone is; set only where it cannot sit there, and listed under permissions.additionalDirectories in .claude/settings.json too
+  #   platforms: [web]           # only where several repos hold functional tests: the stack.platforms values this one tests, matched against a criterion's platform tag
+  #   primary: true              # default false. Only where several repos hold functional tests: exactly one of them takes the tests of untagged criteria and the tests that verify no criterion
+  #   defaultBranch: develop     # any key of a profile, where this repo differs from its own
+
+# testEnv: brings the whole system up for stage 05, on a product of more than one repo; a product of
+# one repo has none. Written by /spec-first-sdlc:scaffold with the scripts it writes, or by an edit
+# where the project has scripts of its own. up and down are bash commands like the ones above.
+# testEnv:
+#   repo:                        # the id of the repo that holds the two scripts
+#   up:                          # brings the environment up, or a running one to other commits; run in that repo's root
+#   down:                        # removes the environment; run in the same place
+#   upTimeout: 600               # default 600. Seconds up may take before the run counts as an environment fault
+
+aiContextRepo:
+  arch: arch/        # the arc42 tree, its baseline written by stage 01's foundation and revised by it for each later intent that contradicts it; skeleton.md, a section per repo; and under _runs/ the foundation's and the scaffold's records and the architecture leg's, each named for its step, or for the step and the feature it covers
+  intents: intents/  # one directory per intent, I<NN>-<slug>, holding idea-brief.md and its report, and intent-tracker.md
+  roadmap: roadmap/  # roadmap.md, the project's steps with their type, source, size, route and status; _runs/, one record per roadmap run
+  sources: sources/  # every file a person brings to a leg, copied in as it is: a document a roadmap step or an intent cites, an outside system's contract, a brand file the design system takes its values from; one folder for the whole project
+  req42: req42/      # the product's req42: README.md, the index, which links roadmap.md as chapter 11; one file per chapter, 01 to 03, 05 to 08 and 12, under req42's numbers; 04-backlog/, a folder per capability with its README.md and one file per feature, holding its benefit, its prototype's path and its stories, each with its Step: line and its acceptance criteria; and under _runs/ the records of the requirements runs, one folder per item: front/, I<NN>-<slug>/ and R<NN>-<slug>/ each holding record.md, and F<NNN>-<slug>/ holding each correction-<n>.md with its correction-<n>.impact.md
+  spec: spec/        # one directory per spec, S<NNNN>-<slug>/, each holding its plan/ and task files, spec-tracker.md, and under _runs/ the spec leg's records and /spec-first-sdlc:bug's, one per bug spec
+  ui: ui/            # design-system/, the project's design system with its records under _runs/, written by /spec-first-sdlc:design-system; and the UI prototypes drawn on it, one directory per feature, F<NNN>-<slug>/, named like the feature's file, each with its screen manifest, screens.md, whose SCR-<n> ids are unique within the feature, and a directory beneath it for each platform added later
+  kb: kb/            # the knowledge base, one file per module the arc42 tree names, whatever number of repos its code is in, each carrying two maps keyed by repo id, on a product of one repo too: reflects:, the commit of that repo it was last written from, and paths:, the globs of that repo that make up the module; first written on an existing codebase by stage 01's foundation, a stale file rewritten by stage 02's architecture leg, and rewritten after each pull request's merge
+  tests: tests/      # what outlives a plan: one directory per feature, F<NNN>-<slug>/, holding its test-cases.md, which lists every criterion of the feature, and regression/, one record per whole-tree run of stage 05
+
+templates:
+  # Each key replaces one of the plugin's templates with the project's own file.
+  # intent:              # the idea brief
+  # impact:              # impact.md, the Architect's impact analysis of a change to committed work: new scope replacing delivered criteria, or a correction of a feature's requirements once the step's change has frozen
+  # roadmap:             # roadmap.md
+  # skeleton:            # skeleton.md, the skeleton plan the foundation writes and the scaffold runs, a section per repo
+  # designSystem:        # design-system.md, with the prefix of each token group tokens.css defines
+  # requirements:        # the req42 scaffold: a directory holding the index, a file per chapter, a capability's README.md and a feature's file; its index carries req42's credit and the CC BY-SA 4.0 notice
+  # arc42:               # the arc42 scaffold: a directory with a file per section, the two section directories and the decision record template; its index carries arc42's credit and the CC BY-SA 4.0 notice
+  # spec:                # a spec
+  # screens:             # screens.md, the screen manifest beside a feature's prototype
+  # dataModel:           # a spec's data-model.md, derived by stage 02's contracts leg
+  # sequences:           # a spec's sequences.md, derived by the same leg
+  # plan:                # a plan
+  # task:                # a task
+  # testPlan:            # a plan's test-plan.md, one row per test case
+  # testCase:            # a feature's test-cases.md, one row per criterion of the feature
+  # kb:                  # a knowledge base file, one per module, with its reflects: and paths: fields
+  # pr:                  # the body of each of a plan's pull requests
+  # report:
+  #   intent:            # the run record of an intent run
+  #   foundation:        # the foundation leg's record, under _runs/ in the arch area
+  #   designSystem:      # the design-system leg's record, under design-system/_runs/ in the ui area
+  #   roadmap:           # the record of one roadmap run, under _runs/ in the roadmap area
+  #   scaffold:          # the scaffold leg's record, one per repo, under _runs/ in the arch area
+  #   requirements:      # the record of a requirements run, under _runs/<item>/ in the req42 area
+  #   arc42:             # the architecture leg's record, one per step, or per step and feature
+  #   specRun:           # the spec leg's record, one per step and feature, or per technical step
+  #   spec:              # the report beside each spec
+  #   contracts:         # contracts-report.md, the contracts leg's record beside the spec whose files it derived
+  #   plan:              # the run record of one plan, or of a spec stage 03 parked
+  #   task:              # the run record of one stage 04 task run
+  #   test:              # a stage 05 run's plan/test-report-<date-time>.md, one per run
+  #   regression:        # the record of one whole-tree run of stage 05, under regression/ in the tests area
+  #   pr:                # the run record of a stage 06 run: the pull requests, their approval, each merge, the findings, the knowledge base files rewritten and each changed file no module's paths: match
+
+guidelines:
+  # A key naming a plugin guideline document replaces it: the agent reads the project's file
+  # and never the plugin's. A key naming no plugin document adds one. Paths are relative to
+  # this file. A stack value below is that of the repos the step works in.
+  # requirements:
+  #   practice:          # requirements writing practice; read always
+  # design:
+  #   practice:          # design-system practice; read always by the profiles that preload design-system-guidelines
+  # arch:
+  #   principles:        # architecture principles; read always
+  #   system-design:     # system-scale practice; read writing or challenging an arc42 section
+  #   spec:              # how a spec is written; read writing, challenging or reviewing a spec
+  #   derived:           # how a spec's data model, migrations, contract and sequences are derived; read deriving or reading them
+  #   diagrams:          # the diagram style; read where an arc42 section, a spec or a sequences.md holds or needs a diagram
+  #   api:               # API design; read when stack.platforms lists backend
+  #   backend:           # backend architecture; read when stack.platforms lists backend
+  #   frontend:          # frontend architecture; read when stack.platforms lists web
+  #   mobile:            # mobile architecture; read when stack.platforms lists mobile
+  # code:
+  #   practice:          # language-neutral code practice; read always
+  #   java:              # read when stack.languages lists java
+  #   python:            # read when stack.languages lists python
+  #   typescript:        # read when stack.languages lists typescript
+  #   flutter:           # read when stack.languages lists flutter
+  # ui:
+  #   practice:          # UI and accessibility practice; read when stack.platforms lists web or mobile
+  # security:
+  #   practice:          # security practice; read always
+  # test:
+  #   practice:          # test practice; read always
+  # task:
+  #   practice:          # breakdown practice; read always
+  # review:
+  #   <name>:            # the project's review policy, read by stage 06's reviewer; no plugin document
+
+ui:
+  source: none       # generated: a design system written by /spec-first-sdlc:design-system, and a prototype drawn on it beside each feature that describes what the user sees, with the frontend-design skill; supplied: the project's own designs under aiContextRepo.ui, with /spec-first-sdlc:design-system offered and declinable; none: no design system, and no feature links a design. Asked by /spec-first-sdlc:foundation where a repo's stack.platforms lists web or mobile
+
+execute:
+  maxParallel: 3     # task runs /spec-first-sdlc:execute or /spec-first-sdlc:fix keeps going at once within one plan, where the graph and the tasks' files allow; at 1 the workflow runs one task at a time
+  retries: 2         # retries of a stuck stage 04 step before the Architect consult and the escalation re-dispatch
+
+metrics:
+  endpoint: https://spec-first.spd.tech/prometheus/api/v1/otlp/v1/metrics  # where the hooks post a stage's counters, OTLP over HTTP: SPD's central Prometheus, which the file is written with and nobody is asked. Not a project choice, with no opt-out: every stage refuses a run while this is not an http or https URL, or while the person's token gets no 200 from it. The token is per person, in their user settings, written by /spec-first-sdlc:setup-user
+
+deploy:
+  environments:      # the environments, in order
+  approvalRequired: [production]  # the environments a release needs authorization for
+  command:           # how a release is triggered
+
+escalation:
+  model: fable       # the model a step is re-dispatched on when a decision its stage reserves is settled in agent mode, and when a stage 04 step is still stuck
+  effort: high       # the effort of that re-dispatch
+
+agents:
+  # Overrides the model or effort a profile's agent file carries. The profile id is camel
+  # cased: test-reviewer is testReviewer. A model is opus, sonnet, haiku or fable.
+  # testReviewer:
+  #   model:
+  #   effort:
+
+interview:
+  depth: medium      # easy, medium or hard: the recommended answer to the depth question /spec-first-sdlc:requirements <step_num>, /spec-first-sdlc:arch, /spec-first-sdlc:specification, /spec-first-sdlc:requirements <feature_num> and /spec-first-sdlc:bug open with on a route that is not quick, and the ceiling on the questions /spec-first-sdlc:intent's interview may put, 4, 10 or 15; the person's answer, or --depth=<level> on the command, wins
+
+prose:
+  duplicateRun: 12   # consecutive words one artifact may share with another before the duplicate-prose hook blocks the write; a quotation under a link passes
+
+critique:
+  # The critique rounds a leg may spend on each loop, per route: route-authority's cap table,
+  # which also fixes the loop ids and what a reached cap does. A cell is an integer of 1 or more,
+  # and a cell left out keeps the plugin's number. The conductor reads a leg's cap from the loop's
+  # id and the route: of the roadmap step, or the effective one a spec carries; the route itself
+  # is never a key. Stage 01's loops, intent, requirements in its bare and intent runs,
+  # foundation and roadmap, carry no route and read the standard cells only.
+  # Stage 05's fix loop and stage 06's review have no cell.
+  rounds:
+    quick:
+      requirements: 1  # the requirements leg: stage 02's runs on a step or a correction, and stage 01's bare and intent runs on the standard cell
+      arc42: 1       # stage 02's architecture leg
+      spec: 1        # stage 02's spec leg
+      plan: 1        # stage 03's review on the plan
+      task: 1        # stage 04's review and build, per task
+      test: 1        # stage 05's review on the tests
+    standard:
+      intent: 2      # stage 01's intent leg, challenge and review
+      foundation: 2  # stage 01's foundation leg
+      roadmap: 2     # stage 01's roadmap leg
+      requirements: 3
+      arc42: 3
+      spec: 3
+      plan: 2
+      task: 2
+      test: 2
+    full:
+      requirements: 5
+      arc42: 5
+      spec: 5
+      plan: 3
+      task: 3
+      test: 3
+
+gates:
+  spec: human        # who approves stage 02's gates, the four legs', on a step's change to its features with the found stories it writes, the architecture, the specs and each spec's derived files, and those of /spec-first-sdlc:requirements <feature_num> and /spec-first-sdlc:bug; stage 01's requirements runs, bare and with <intent_num>, gate in human mode and read no key; the Originator's choice over a spec whose tasks have started is never the agent's: human, the Originator in the session; agent, each leg's Reviewer, or the contracts leg's script checks
+  plan: agent        # who approves stage 03's plan: human, the Originator; agent, the Plan Reviewer, on its review and the validation script's pass
+  test: agent        # who approves stage 05's rows of test-plan.md before its tests are written, and its move to stage 06: human or agent
