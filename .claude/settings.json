@@ -1,7 +1,7 @@
 {
   "env": {
     "CLAUDE_CODE_FORK_SUBAGENT": "0",
-    "OTEL_RESOURCE_ATTRIBUTES": "project=payload-cdn",
+    "OTEL_RESOURCE_ATTRIBUTES": "project=payload-cms",
     "OTEL_EXPORTER_OTLP_METRICS_TEMPORALITY_PREFERENCE": "cumulative"
   },
   "permissions": {
