@@ -1,1 +1,1 @@
-# payload-cdn-ai-context
+# payload-cms-ai-context

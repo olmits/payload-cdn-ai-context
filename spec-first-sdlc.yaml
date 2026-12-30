@@ -15,7 +15,7 @@
 # multi-line strings or tags: the plugin names a value outside the subset and stops.
 
 project:
-  id: payload-cdn    # the project's slug, lower-case letters, digits and hyphens: the project label on every metric; derived from the AI context repo's origin name when the file is written, also into .claude/settings.json, and changed by an edit
+  id: payload-cms    # the project's slug, lower-case letters, digits and hyphens: the project label on every metric; derived from the AI context repo's origin name when the file is written, also into .claude/settings.json, and changed by an edit
 
 branches:            # the same in every repo, so a spec's branches share one name
   feature: feature/S<NNNN>-<slug>        # a plan's feature branch, cut in a repo when the plan's first task there starts, from that repo's default branch, or for a reworks: spec from the kept branch of the spec it replaces; S<NNNN> and <slug> are the spec's

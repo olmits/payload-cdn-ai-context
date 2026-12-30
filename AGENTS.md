@@ -1,6 +1,6 @@
 # AGENTS.md
 
-This repository is the AI context repo of the project `payload-cdn`. It holds every artifact
+This repository is the AI context repo of the project `payload-cms`. It holds every artifact
 the spec-first-sdlc pipeline writes about the product, and nothing of the product itself: the
 code lives in the product repos beside this one, one or several, each with an entry under `repos:`
 in `spec-first-sdlc.yaml` and cloned at `../<id>` unless the entry's `root` says otherwise. The
